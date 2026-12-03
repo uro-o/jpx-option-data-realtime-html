@@ -1,6 +1,6 @@
 # フォルダ・ファイル構成
 
-最終確認日：2026-11-11（バー共通尺度の修正を反映）
+最終確認日：2026-12-03（自動更新停止を反映）
 
 この文書はmainブランチの実ファイルを確認して作成しています。ファイルの追加・削除・役割変更があった場合は更新してください。
 
@@ -43,7 +43,7 @@ jpx-option-data-realtime-html/
 
 ### `run_option_data.py` — 実行入口・限月選定
 
-GitHub Actionsから実行される入口です。
+GitHub Actionsから手動実行される入口です。自動実行トリガーは2026-12-03に停止しました。
 
 主な役割：
 - JSTで実行日を取得
@@ -167,9 +167,8 @@ GitHub Pagesで公開する画面です。
 
 ### `.github/workflows/update-option-data.yml`
 
-- cron：`*/5 * * * 1-5`（UTC）
-- 手動起動：workflow_dispatch
-- push起動：workflow自身、`run_option_data.py`、`get_option_data.py`、`tests/**` の変更時
+- 自動起動：停止（schedule cron・pushトリガーなし）
+- 手動起動：workflow_dispatchのみ
 - Python：3.12
 - インストール：requests、beautifulsoup4
 - 実行：`python run_option_data.py`
@@ -177,8 +176,8 @@ GitHub Pagesで公開する画面です。
 - concurrency：同一グループの実行を直列化し、実行中の処理をキャンセルしない設定
 
 注意：
-- GitHub ActionsのcronはUTCです。日本時間に換算すると+9時間です。
-- `get_option_data.py` とテストファイルの変更でもpushトリガーが起動します。
+- 自動更新停止中は既存データを保持し、GitHub Pagesは最後に保存されたCSVを表示します。
+- データ取得を再開する場合はActions画面から手動実行します。
 - workflow本文では `DISCORD_WEBHOOK_URL` を環境変数に渡す設定が確認できていません。
 - 実行時間上限（timeout-minutes）は明示されていません。
 
@@ -193,3 +192,10 @@ GitHub Pagesで公開する画面です。
 - データ品質検査専用モジュール
 - 通知キュー／再送管理
 - データ保存期間・古い履歴の整理ルール
+
+
+## 7. 2026-12-03 自動更新停止
+
+- workflowのschedule cronとpushトリガーを削除。
+- workflow_dispatchによる手動実行のみ維持。
+- 既存データ・履歴・HTML表示は保持し、自動更新停止による削除は行わない。
