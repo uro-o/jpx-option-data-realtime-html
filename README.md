@@ -1,6 +1,6 @@
 # 日経225オプション需給モニター
 
-QRIが公開する日経225オプション情報を定期取得し、限月・CALL/PUT・Strike別にCSV保存する個人用モニターです。GitHub Actionsでデータ取得を実行し、GitHub Pagesで公開するHTMLから最新CSVを読み込みます。
+QRIが公開する日経225オプション情報を取得し、限月・CALL/PUT・Strike別にCSV保存する個人用モニターです。現在、GitHub Actionsによる自動データ更新は停止しており、必要な場合のみ手動実行します。GitHub Pagesで公開するHTMLは保存済みの最新CSVを読み込みます。
 
 > **重要：** このREADMEは2026-11-11時点のコードとデータを確認した現状説明です。OI欄のQRIハイフンはJPX日次建玉データ由来の公開表との複数Strike照合に基づき0として集計し、原表状態は `open_interest_status` に保持します。QRI自身の仕様説明は未確認のため、ハイフン件数を画面に残しています。日経平均株価の現在値・QRI表示の約定時刻も取得し、ATMを判定します。
 
@@ -16,7 +16,7 @@ QRIが公開する日経225オプション情報を定期取得し、限月・CA
 
 ## 現在の処理の流れ
 
-1. GitHub Actionsが5分間隔のスケジュールで起動する（workflowのcronはUTC）。
+1. GitHub Actionsは自動起動せず、利用者がActions画面から手動実行した場合に起動する。
 2. `.github/workflows/update-option-data.yml` がPython 3.12を準備し、`requests` と `beautifulsoup4` をインストールする。
 3. `run_option_data.py` が当日基準の3限月とQRI URLを決定する。
 4. `run_option_data.py` が `get_option_data.py` の限月設定と履歴保存関数を差し替え、取得処理を実行する。
@@ -30,7 +30,7 @@ QRIが公開する日経225オプション情報を定期取得し、限月・CA
 
 | パス | 役割 |
 |---|---|
-| `.github/workflows/update-option-data.yml` | 自動実行・依存関係インストール・データcommit |
+| `.github/workflows/update-option-data.yml` | 手動実行・依存関係インストール・データcommit |
 | `run_option_data.py` | 限月とQRI URLの選定、日次履歴保存の制御 |
 | `get_option_data.py` | QRI取得、HTML解析、日経平均株価と時刻の取得、CSV保存、差分計算、Discord通知 |
 | `calculate_difference.py` | `latest.csv` と `previous.csv` を比較する独立した差分・通知処理 |
@@ -82,12 +82,12 @@ QRIが公開する日経225オプション情報を定期取得し、限月・CA
 
 ## 実行・更新
 
-- 定期実行：GitHub Actionsのcron `*/5 * * * 1-5`（UTC）
+- 自動実行：停止中（schedule cronおよびpushトリガーを無効化）
 - 手動実行：Actionsの「Update JPX Option Data」から `Run workflow`
-- コード変更による自動実行：`.github/workflows/update-option-data.yml`、`run_option_data.py`、`get_option_data.py`、`tests/**` の変更がpushトリガー対象
+- コード変更時：pushによるデータ取得は起動しません。
 - HTML：GitHub Pagesで `docs/` を公開する構成
 
-GitHub Actionsのscheduleは指定時刻どおりの起動を保証しません。実際のQRI更新時刻と取得時刻はCSVの `qri_update_time` と `collected_at` で確認してください。
+自動更新停止中は `data/latest.csv` は更新されません。GitHub Pagesは最後に保存されたCSVを引き続き表示します。実際のQRI更新時刻と取得時刻は、保存済みCSVの `qri_update_time` と `collected_at` で確認してください。
 
 ## Discord設定
 
@@ -128,3 +128,6 @@ GitHub Actionsのscheduleは指定時刻どおりの起動を保証しません�
 - 2026-11-11：HTMLのCALL/PUT各出来高欄に、CSVの `last_price`（最終約定価格）と `trade_time`（最終約定日時）を表示する機能を追加。指数等の現在値欄とは区別。\n- 2026-11-11：CALL/PUTのVolume欄を、最終約定価格とASK/BID価格の一致で方向推定して色分け。ASK一致=赤系、BID一致=青系、判定困難=グレー。累積出来高全体の方向を断定しない旨を仕様書に明記。
 - 2026-11-11：CALL Volume・CALL OI・PUT OI・PUT Volumeのバー幅を限月内全Strike共通の最大値で正規化。表示範囲を切り替えても同じ値のバー幅が変わらないよう修正。GitHub Pagesのビルド成功を確認。
 - 2026-11-11：CALL Volume・PUT Volumeの見出しに、QRI取引日開始からデータ取得時点までの累積対象期間を表示。取引日・取得時刻が不明または不整合の場合は推測せず不明表示。
+
+
+- 2026-12-03：自動更新を停止。schedule cronとpushトリガーを削除し、Actionsの手動実行のみ残す。
